@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I Do Transportation | Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0b09;
+            --glass: rgba(20, 22, 18, 0.6);
+            --glass-border: rgba(193, 170, 133, 0.15);
+            --accent: #c1aa85;
+            --accent-glow: rgba(193, 170, 133, 0.3);
+            --text-main: #fffaf1;
+            --text-muted: rgba(255, 250, 241, 0.5);
+        }
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            background: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(193, 170, 133, 0.05), transparent 35%),
+                radial-gradient(circle at 85% 30%, rgba(193, 170, 133, 0.05), transparent 35%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            color: var(--text-main); 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; 
+        }
+        .login-card { 
+            background: var(--glass); 
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            padding: 48px 40px; 
+            border-radius: 16px; 
+            width: 100%; max-width: 380px; 
+            box-sizing: border-box; 
+            box-shadow: 0 24px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05); 
+            border: 1px solid var(--glass-border); 
+            position: relative;
+            overflow: hidden;
+        }
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(193, 170, 133, 0.4), transparent);
+        }
+        h1 { 
+            font-family: "Georgia", serif; margin-top: 0; text-align: center; 
+            color: var(--accent); font-size: 26px; font-weight: normal; letter-spacing: 1px;
+        }
+        p { 
+            text-align: center; font-size: 14px; color: var(--text-muted); 
+            margin-bottom: 36px; letter-spacing: 0.5px; 
+        }
+        
+        .input-group { position: relative; margin-bottom: 20px; }
+        input { 
+            width: 100%; padding: 14px 16px; 
+            background: rgba(0,0,0,0.3); 
+            border: 1px solid var(--glass-border); 
+            color: #fff; border-radius: 8px; box-sizing: border-box; 
+            font-family: 'Inter', sans-serif; font-size: 14px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        input:focus {
+            border-color: rgba(193, 170, 133, 0.6);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+            background: rgba(0,0,0,0.5);
+        }
+        input::placeholder { color: rgba(255,255,255,0.2); }
+        
+        button { 
+            width: 100%; padding: 14px; 
+            background: var(--accent); color: #000; 
+            border: none; border-radius: 8px; 
+            font-weight: 600; font-size: 14px; letter-spacing: 0.5px;
+            cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 4px 12px rgba(193, 170, 133, 0.15);
+            margin-top: 10px;
+        }
+        button:hover { 
+            background: #d4bea0; 
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(193, 170, 133, 0.3);
+        }
+        button:active { transform: translateY(1px); }
+        .error { 
+            color: #ff6b6b; font-size: 13px; text-align: center; 
+            margin-bottom: 20px; display: none; padding: 10px; 
+            background: rgba(255, 107, 107, 0.1); border-radius: 6px; 
+            border: 1px solid rgba(255, 107, 107, 0.2); 
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h1>I Do Transportation</h1>
+        <p>Command Center Login</p>
+        <div class="error" id="error-msg">Invalid credentials</div>
+        <form id="login-form">
+            <div class="input-group">
+                <input type="text" id="username" placeholder="Username" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="password" placeholder="Password" required>
+            </div>
+            <button type="submit">Initialize Session</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const btn = document.querySelector('button');
+            const errorMsg = document.getElementById('error-msg');
+            
+            btn.textContent = "Signing in...";
+            errorMsg.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    // Save token and redirect
+                    localStorage.setItem('adminToken', data.token);
+                    window.location.href = 'index.html';
+                } else {
+                    errorMsg.textContent = data.error || "Login failed";
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) {
+                errorMsg.textContent = "Cannot connect to server.";
+                errorMsg.style.display = 'block';
+            } finally {
+                btn.textContent = "Sign In";
+            }
+        });
+    </script>
+</body>
+</html>

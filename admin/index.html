@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I Do Transportation | Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0b09;
+            --glass: rgba(20, 22, 18, 0.5);
+            --glass-header: rgba(10, 11, 9, 0.85);
+            --glass-border: rgba(193, 170, 133, 0.15);
+            --accent: #c1aa85;
+            --accent-glow: rgba(193, 170, 133, 0.3);
+            --text-main: #fffaf1;
+            --text-muted: rgba(255, 250, 241, 0.6);
+            --card-bg: rgba(25, 28, 23, 0.6);
+        }
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            background: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(193, 170, 133, 0.03), transparent 35%),
+                radial-gradient(circle at 85% 30%, rgba(193, 170, 133, 0.03), transparent 35%),
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            color: var(--text-main); 
+            margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; 
+            overflow: hidden;
+        }
+        .header { 
+            background: var(--glass-header); 
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            padding: 16px 32px; 
+            border-bottom: 1px solid var(--glass-border); 
+            display: flex; justify-content: space-between; align-items: center; 
+            z-index: 100; gap: 16px; flex-wrap: wrap;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+        }
+        .header h1 { 
+            margin: 0; font-family: "Georgia", serif; 
+            color: var(--accent); font-size: 22px; 
+            white-space: nowrap; font-weight: normal; letter-spacing: 1px;
+        }
+        
+        .mode-toggle { 
+            display: flex; background: rgba(0,0,0,0.4); 
+            border: 1px solid var(--glass-border); 
+            border-radius: 8px; overflow: hidden; 
+            flex: 1; max-width: 320px; justify-content: center; 
+            padding: 4px; gap: 4px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .mode-toggle button { 
+            flex: 1; background: transparent; color: var(--text-muted); 
+            border: none; padding: 8px 12px; cursor: pointer; 
+            font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; 
+            border-radius: 6px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            white-space: nowrap;
+        }
+        .mode-toggle button:hover:not(.active) { color: var(--text-main); background: rgba(255,255,255,0.05); }
+        .mode-toggle button.active { 
+            background: var(--accent); color: #000; 
+            font-weight: 600; box-shadow: 0 2px 8px rgba(193, 170, 133, 0.4); 
+        }
+        
+        .header-actions { display: flex; align-items: center; gap: 24px; }
+        
+        .container { 
+            max-width: 1200px; margin: 0 auto; padding: 40px 32px; 
+            flex: 1; width: 100%; box-sizing: border-box; overflow-y: auto; 
+        }
+
+        /* Telemetry HUD */
+        .hud-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px;
+        }
+        .widget {
+            background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-radius: 12px; padding: 24px; border: 1px solid var(--glass-border);
+            display: flex; align-items: center; gap: 16px;
+            box-shadow: 0 16px 32px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.02);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        .widget h3 { margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 500;}
+        .widget p { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-main); }
+        
+        .status-pulse {
+            width: 12px; height: 12px; background: #4ade80; border-radius: 50%;
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+        }
+
+        .launchpad {
+            background: linear-gradient(135deg, rgba(193, 170, 133, 0.15), rgba(193, 170, 133, 0.05));
+            border-color: rgba(193, 170, 133, 0.3);
+            cursor: pointer;
+        }
+        .launchpad:hover {
+            transform: translateY(-2px);
+            border-color: rgba(193, 170, 133, 0.6);
+            box-shadow: 0 16px 32px rgba(193, 170, 133, 0.15);
+        }
+        .launchpad p { color: var(--accent); }
+
+        /* Split Architecture */
+        .dashboard-split {
+            display: grid; grid-template-columns: 2fr 1fr; gap: 32px;
+        }
+        
+        .card { 
+            background: var(--card-bg); 
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-radius: 12px; padding: 32px; 
+            border: 1px solid var(--glass-border); 
+            margin-bottom: 32px; 
+            box-shadow: 0 16px 32px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.02);
+        }
+        .card h2 { 
+            margin-top: 0; color: var(--text-main); 
+            font-family: 'Inter', sans-serif; font-weight: 500; 
+            border-bottom: 1px solid var(--glass-border); 
+            padding-bottom: 16px; margin-bottom: 24px; font-size: 18px; 
+            display: flex; align-items: center; gap: 8px;
+        }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .form-group { margin-bottom: 20px; }
+        label { 
+            display: block; font-weight: 500; margin-bottom: 8px; 
+            font-size: 12px; text-transform: uppercase; letter-spacing: 1px; 
+            color: var(--text-muted); 
+        }
+        
+        input[type="text"], textarea { 
+            width: 100%; padding: 14px 16px; 
+            background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); 
+            color: var(--text-main); border-radius: 8px; box-sizing: border-box; 
+            font-family: 'Inter', sans-serif; font-size: 14px;
+            transition: all 0.3s ease; outline: none;
+        }
+        input[type="text"]:focus, textarea:focus {
+            border-color: rgba(193, 170, 133, 0.6);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+            background: rgba(0,0,0,0.6);
+        }
+        textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+
+        /* Media Gallery Widget */
+        .media-gallery { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+        .media-item { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.4); }
+        .media-thumb { width: 100%; height: 120px; object-fit: cover; border-bottom: 1px solid var(--glass-border); background: #000; opacity: 0.8; transition: opacity 0.3s;}
+        .media-item:hover .media-thumb { opacity: 1; }
+        .media-item input { border: none; border-radius: 0; padding: 10px; font-size: 12px; background: transparent;}
+        .media-item input:focus { box-shadow: none; background: rgba(193,170,133,0.1); }
+
+        /* Brand Palette Widget */
+        .palette-grid { display: grid; gap: 20px; }
+        .swatch-row { display: flex; align-items: center; gap: 16px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--glass-border);}
+        .color-preview { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.1); box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .swatch-details { flex: 1; }
+        .swatch-details label { margin-bottom: 4px; }
+        input[type="color"] { 
+            width: 100%; height: 32px; background: transparent; 
+            border: none; cursor: pointer; padding: 0;
+        }
+        
+        .btn { 
+            background: var(--accent); color: #000; border: none; 
+            padding: 12px 24px; border-radius: 8px; 
+            font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.5px;
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            white-space: nowrap; box-shadow: 0 4px 12px rgba(193, 170, 133, 0.2);
+        }
+        .btn:hover { 
+            background: #d4bea0; transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(193, 170, 133, 0.3);
+        }
+        .btn:active { transform: translateY(1px); }
+        
+        .alert { 
+            background: rgba(149, 213, 178, 0.1); color: #95d5b2; 
+            padding: 16px 20px; border-radius: 8px; margin-bottom: 32px; display: none; 
+            border: 1px solid rgba(149, 213, 178, 0.3); font-size: 14px; font-weight: 500;
+            backdrop-filter: blur(8px);
+        }
+        
+        .logout-link { 
+            color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 500; 
+            cursor: pointer; transition: color 0.2s; letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        .logout-link:hover { color: var(--accent); }
+        
+        /* Iframe Visual Editor Mode */
+        #iframe-container { display: none; flex: 1; width: 100%; background: #000; }
+        iframe { width: 100%; height: 100%; border: none; }
+        
+        /* Mobile Responsiveness */
+        @media (max-width: 1024px) {
+            .dashboard-split { grid-template-columns: 1fr; }
+            .hud-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .header { flex-direction: column; align-items: stretch; padding: 20px; gap: 20px; }
+            .header h1 { text-align: center; }
+            .mode-toggle { max-width: 100%; }
+            .header-actions { justify-content: center; width: 100%; }
+            .grid-2 { grid-template-columns: 1fr; gap: 16px; }
+            .media-gallery { grid-template-columns: 1fr; }
+            .container { padding: 20px 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>I Do Transportation</h1>
+        
+        <div class="mode-toggle">
+            <button id="btn-standard" class="active" onclick="setMode('standard')">Command Center</button>
+            <button id="btn-visual" onclick="setMode('visual')">Visual Editor</button>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn" id="save-btn" onclick="saveContent()">Initiate Publish Sequence</button>
+            <span class="logout-link" onclick="logout()" style="margin-left: 20px;">Logout</span>
+        </div>
+    </div>
+
+    <!-- STANDARD MODE -->
+    <div class="container" id="standard-mode">
+        <div class="alert" id="success-alert">System Updated: Changes pushed to live environment.</div>
+
+        <!-- Cockpit HUD -->
+        <div class="hud-grid">
+            <div class="widget">
+                <div class="status-pulse"></div>
+                <div>
+                    <h3>System Status</h3>
+                    <p>Online & Secure</p>
+                </div>
+            </div>
+            <div class="widget">
+                <div style="width:12px; height:12px; border:2px solid #c1aa85; border-radius:2px; transform: rotate(45deg);"></div>
+                <div>
+                    <h3>Active Roster</h3>
+                    <p>4 Fleet Vehicles Deployed</p>
+                </div>
+            </div>
+            <div class="widget launchpad" onclick="setMode('visual')">
+                <div style="font-size:24px; color:var(--accent);">&#x2728;</div>
+                <div>
+                    <h3>Visual Editor</h3>
+                    <p>Launch portal &rarr;</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Split Architecture -->
+        <div class="dashboard-split">
+            
+            <!-- Left Column: Media & Content -->
+            <div class="col-main">
+                <div class="card">
+                    <h2>Fleet Media Gallery</h2>
+                    <p style="color: var(--text-muted); font-size: 13px; margin-top:-16px; margin-bottom: 20px;">Paste image links below to instantly update the live gallery.</p>
+                    <div class="media-gallery">
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-1" src="" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMyMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <input type="text" data-key="fleet-image-1" oninput="updateThumb('fleet-image-1', 'thumb-fleet-1')" placeholder="Image URL 1">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-2" src="" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMyMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <input type="text" data-key="fleet-image-2" oninput="updateThumb('fleet-image-2', 'thumb-fleet-2')" placeholder="Image URL 2">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-3" src="" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMyMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <input type="text" data-key="fleet-image-3" oninput="updateThumb('fleet-image-3', 'thumb-fleet-3')" placeholder="Image URL 3">
+                        </div>
+                    </div>
+                    
+                    <h2 style="margin-top: 32px;">Hero Media Gallery</h2>
+                    <div class="media-gallery">
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-hero-1" src="" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMyMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <input type="text" data-key="hero-slide-1" oninput="updateThumb('hero-slide-1', 'thumb-hero-1')" placeholder="Hero Image URL 1">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-hero-2" src="" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMyMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <input type="text" data-key="hero-slide-2" oninput="updateThumb('hero-slide-2', 'thumb-hero-2')" placeholder="Hero Image URL 2">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-hero-3" src="" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMyMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='">
+                            <input type="text" data-key="hero-slide-3" oninput="updateThumb('hero-slide-3', 'thumb-hero-3')" placeholder="Hero Image URL 3">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-pkg-1" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="package-img-1" oninput="updateThumb('package-img-1', 'thumb-pkg-1')" placeholder="Package Image 1">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-pkg-2" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="package-img-2" oninput="updateThumb('package-img-2', 'thumb-pkg-2')" placeholder="Package Image 2">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-pkg-3" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="package-img-3" oninput="updateThumb('package-img-3', 'thumb-pkg-3')" placeholder="Package Image 3">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-1" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="fleet-image-1" oninput="updateThumb('fleet-image-1', 'thumb-fleet-1')" placeholder="Fleet Image 1">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-2" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="fleet-image-2" oninput="updateThumb('fleet-image-2', 'thumb-fleet-2')" placeholder="Fleet Image 2">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-3" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="fleet-image-3" oninput="updateThumb('fleet-image-3', 'thumb-fleet-3')" placeholder="Fleet Image 3">
+                        </div>
+                        <div class="media-item">
+                            <img class="media-thumb" id="thumb-fleet-4" src="" onerror="this.src='data:image/svg+xml;base64,...'">
+                            <input type="text" data-key="fleet-image-4" oninput="updateThumb('fleet-image-4', 'thumb-fleet-4')" placeholder="Fleet Image 4">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Core Telemetry & Messaging</h2>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Years in Business</label><input type="text" data-key="years-in-business"></div>
+                        <div class="form-group"><label>Contact Phone</label><input type="text" data-key="contact-phone"></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Years Subtext</label><input type="text" data-key="director-card-sub"></div>
+                        <div class="form-group"><label>Director Card Description</label><textarea data-key="director-card-strong" style="min-height:40px;"></textarea></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Main Headline</label>
+                        <input type="text" data-key="hero-headline" style="font-family: 'Georgia', serif; font-size: 18px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Main Subtext (Under Headline)</label>
+                        <textarea data-key="hero-subtext"></textarea>
+                    </div>
+                    
+                    <h2 style="margin-top: 32px; font-size: 14px; color: var(--accent);">Experience & Fleet</h2>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Experience Headline</label><input type="text" data-key="experience-headline"></div>
+                        <div class="form-group"><label>Experience Subtext</label><textarea data-key="experience-subtext" style="min-height:60px;"></textarea></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Fleet Headline</label><input type="text" data-key="fleet-headline"></div>
+                        <div class="form-group"><label>Fleet Subtext</label><textarea data-key="fleet-subtext" style="min-height:60px;"></textarea></div>
+                    </div>
+
+                    <h2 style="margin-top: 32px; font-size: 14px; color: var(--accent);">Venues & Quotes</h2>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Venue Headline</label><input type="text" data-key="venue-headline"></div>
+                        <div class="form-group"><label>Venue Subtext</label><textarea data-key="venue-subtext" style="min-height:60px;"></textarea></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Quote Headline</label><input type="text" data-key="quote-headline"></div>
+                        <div class="form-group"><label>Contact Email</label><input type="text" data-key="contact-email"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Quote Subtext</label>
+                        <textarea data-key="quote-subtext" style="min-height:60px;"></textarea>
+                    </div>
+
+                    <h2 style="margin-top: 32px; font-size: 14px; color: var(--accent);">Experience Cards</h2>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Card 1 Title</label><input type="text" data-key="experience-card-1-title"></div>
+                        <div class="form-group"><label>Card 1 Subtext</label><textarea data-key="experience-card-1-sub" style="min-height:40px;"></textarea></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Card 2 Title</label><input type="text" data-key="experience-card-2-title"></div>
+                        <div class="form-group"><label>Card 2 Subtext</label><textarea data-key="experience-card-2-sub" style="min-height:40px;"></textarea></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Card 3 Title</label><input type="text" data-key="experience-card-3-title"></div>
+                        <div class="form-group"><label>Card 3 Subtext</label><textarea data-key="experience-card-3-sub" style="min-height:40px;"></textarea></div>
+                    </div>
+
+                    <h2 style="margin-top: 32px; font-size: 14px; color: var(--accent);">Package Details</h2>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Package 1 Title</label><input type="text" data-key="package-btn-1-title"></div>
+                        <div class="form-group"><label>Package 1 Subtext</label><textarea data-key="package-btn-1-sub" style="min-height:40px;"></textarea></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Package 2 Title</label><input type="text" data-key="package-btn-2-title"></div>
+                        <div class="form-group"><label>Package 2 Subtext</label><textarea data-key="package-btn-2-sub" style="min-height:40px;"></textarea></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Package 3 Title</label><input type="text" data-key="package-btn-3-title"></div>
+                        <div class="form-group"><label>Package 3 Subtext</label><textarea data-key="package-btn-3-sub" style="min-height:40px;"></textarea></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Settings & Brand -->
+            <div class="col-side">
+                <div class="card">
+                    <h2>Brand Identity Palette</h2>
+                    <div class="palette-grid">
+                        <div class="swatch-row">
+                            <div class="color-preview" id="preview-accent-1-color" style="background: #c1aa85;"></div>
+                            <div class="swatch-details">
+                                <label>Accent 1</label>
+                                <input type="color" data-key="accent-1-color" oninput="updateColorPreview('accent-1-color', 'preview-accent-1-color')">
+                            </div>
+                        </div>
+                        <div class="swatch-row">
+                            <div class="color-preview" id="preview-accent-2-color" style="background: #929a80;"></div>
+                            <div class="swatch-details">
+                                <label>Accent 2</label>
+                                <input type="color" data-key="accent-2-color" oninput="updateColorPreview('accent-2-color', 'preview-accent-2-color')">
+                            </div>
+                        </div>
+                        <div class="swatch-row">
+                            <div class="color-preview" id="preview-dark-color" style="background: #0f100d;"></div>
+                            <div class="swatch-details">
+                                <label>Dark Base</label>
+                                <input type="color" data-key="dark-color" oninput="updateColorPreview('dark-color', 'preview-dark-color')">
+                            </div>
+                        </div>
+                        <div class="swatch-row">
+                            <div class="color-preview" id="preview-light-color" style="background: #f4efe5;"></div>
+                            <div class="swatch-details">
+                                <label>Light Base</label>
+                                <input type="color" data-key="light-color" oninput="updateColorPreview('light-color', 'preview-light-color')">
+                            </div>
+                        </div>
+                        <div class="swatch-row">
+                            <div class="color-preview" id="preview-white-color" style="background: #fffaf1;"></div>
+                            <div class="swatch-details">
+                                <label>Pure Base</label>
+                                <input type="color" data-key="white-color" oninput="updateColorPreview('white-color', 'preview-white-color')">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- VISUAL MODE -->
+    <div id="iframe-container">
+        <iframe id="preview-frame" src="/preview/index.html"></iframe>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('adminToken');
+        if (!token) window.location.href = 'login.html';
+
+        let currentMode = 'standard';
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-standard').classList.toggle('active', mode === 'standard');
+            document.getElementById('btn-visual').classList.toggle('active', mode === 'visual');
+            
+            document.getElementById('standard-mode').style.display = mode === 'standard' ? 'block' : 'none';
+            document.getElementById('iframe-container').style.display = mode === 'visual' ? 'block' : 'none';
+
+            document.getElementById('save-btn').style.display = mode === 'standard' ? 'inline-block' : 'none';
+            
+            if(mode === 'standard') loadContent();
+        }
+
+        // Live Thumbnail Updates
+        function updateThumb(inputId, thumbId) {
+            const input = document.querySelector(`[data-key="${inputId}"]`);
+            const thumb = document.getElementById(thumbId);
+            if (input && thumb) {
+                // Prepend /preview/ if the path is relative and doesn't start with http or /
+                let val = input.value;
+                if(val && !val.startsWith('http') && !val.startsWith('/')) {
+                    val = '/preview/' + val;
+                }
+                thumb.src = val || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+            }
+        }
+
+        // Live Color Palette Updates
+        function updateColorPreview(inputId, previewId) {
+            const input = document.querySelector(`[data-key="${inputId}"]`);
+            const preview = document.getElementById(previewId);
+            if (input && preview) {
+                preview.style.background = input.value;
+            }
+        }
+
+        async function loadContent() {
+            try {
+                const res = await fetch('/api/content');
+                const data = await res.json();
+                document.querySelectorAll('#standard-mode [data-key]').forEach(el => {
+                    const key = el.getAttribute('data-key');
+                    if (data[key]) {
+                        el.value = data[key];
+                        // Trigger preview updates
+                        if(el.type === 'color') {
+                            updateColorPreview(key, `preview-${key}`);
+                        } else if(key.includes('image') || key.includes('slide')) {
+                            updateThumb(key, `thumb-${key.replace('fleet-image', 'fleet').replace('hero-slide', 'hero')}`);
+                        }
+                    }
+                });
+            } catch (err) {}
+        }
+
+        async function saveContent() {
+            if (currentMode !== 'standard') return;
+            const btn = document.getElementById('save-btn');
+            const originalText = btn.textContent;
+            btn.textContent = 'Synchronizing...';
+            
+            const updates = [];
+            document.querySelectorAll('#standard-mode [data-key]').forEach(el => {
+                updates.push({
+                    key: el.getAttribute('data-key'),
+                    value: el.value,
+                    type: el.tagName === 'TEXTAREA' ? 'text' : (el.type === 'color' ? 'color' : 'text')
+                });
+            });
+
+            try {
+                const res = await fetch('/api/content', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(updates)
+                });
+                if (res.ok) {
+                    const alert = document.getElementById('success-alert');
+                    alert.style.display = 'block';
+                    setTimeout(() => alert.style.display = 'none', 4000);
+                    document.getElementById('preview-frame').contentWindow.location.reload();
+                } else if (res.status === 401 || res.status === 403) {
+                    logout();
+                }
+            } catch (err) {}
+            btn.textContent = originalText;
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            window.location.href = 'login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadContent);
+    </script>
+</body>
+</html>
